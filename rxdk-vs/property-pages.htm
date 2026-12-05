@@ -11,12 +11,15 @@
   All settings are per-configuration.
 </p>
 
-<h2>Xbox Build</h2>
-<p>Compile/build settings — what the RXDK engine passes to the Zig toolchain.</p>
+<h2 id="xbox-build">Xbox Build</h2>
+<p>Compile/build settings — what the RXDK engine passes to the RXDK LLVM toolchain (clang, lld).</p>
 <table>
   <tr><th>Setting</th><th>Meaning</th></tr>
   <tr><td>Build Flavor</td><td>Debug or Release (see <a href="configurations.htm">Configurations</a>).</td></tr>
   <tr><td>Release Optimization</td><td>ReleaseFast / ReleaseSafe / ReleaseSmall for Release-flavored configs.</td></tr>
+  <tr><td>C++ Language Standard</td><td>The <code>-std</code> for C++ sources (default <code>c++23</code>).</td></tr>
+  <tr><td>Enable C++ Exceptions</td><td>On by default (<code>-fexceptions</code>); No compiles <code>-fno-exceptions</code>.</td></tr>
+  <tr><td>C Library Functions as Builtins</td><td>Off by default: titles compile freestanding (<code>-ffreestanding -fno-builtin</code>) as they always have. Yes compiles hosted, so <code>sqrtf</code>, <code>memcpy</code> and the like are inlined; the title must use <code>int main</code>. See <a href="compiler-builtins.htm">Compiler builtins</a>.</td></tr>
   <tr><td>Preprocessor Definitions</td><td>Extra macros, on top of the built-in <code>_XBOX;XBOX</code>.</td></tr>
   <tr><td>Additional / Public Include Directories</td><td>Extra include search dirs (also fed to IntelliSense).</td></tr>
   <tr><td>Libraries</td><td>SDK libraries linked by name; <code>libkernel</code> is forced last automatically.</td></tr>

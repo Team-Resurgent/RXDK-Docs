@@ -81,6 +81,9 @@
 <ul>
   <li><strong>POSIX/GNU visibility:</strong> the clock API (<code>clock_gettime</code>, <code>CLOCK_MONOTONIC</code>) is gated behind <code>__POSIX_VISIBLE</code>/<code>__GNU_VISIBLE</code> — under <code>-std=c23</code>, define <code>_GNU_SOURCE</code> (or <code>_POSIX_C_SOURCE</code>) to see it.</li>
   <li><strong>Exceptions vs <code>-fno-exceptions</code>:</strong> titles build with exceptions on (<code>-fexceptions</code>). A title that never throws can set <strong>Enable C++ Exceptions</strong> = No to drop the EH tables; it should then use the <code>error_code</code> overloads (<code>&lt;filesystem&gt;</code>, <code>&lt;charconv&gt;</code>).</li>
+  <li><strong>Freestanding by default:</strong> titles compile with <code>-ffreestanding -fno-builtin</code>, so
+    <code>sqrtf</code>, <code>memcpy</code> and other C library calls are never inlined. For speed, a title written as
+    hosted C/C++ (<code>int main</code>) can turn on <a href="compiler-builtins.htm">compiler builtins</a>.</li>
   <li><strong>Non-blocking sockets on a dev kit:</strong> with <code>libxnet</code>, a blocking socket call can starve the DPC-driven network stack — set <code>ioctlsocket(FIONBIO)</code> and drive sockets non-blocking.</li>
   <li><strong>MSVC <code>printf</code> quirks:</strong> <code>_snprintf</code>/<code>_vsnprintf</code> keep the non-C99 semantics ported titles rely on (no NUL-terminate when full, return <code>-1</code> on truncation).</li>
 </ul>

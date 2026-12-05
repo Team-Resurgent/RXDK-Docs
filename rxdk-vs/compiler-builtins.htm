@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>RXDK for Visual Studio — Compiler Builtins (Hosted Builds)</title></head>
+<body>
+<h1>Compiler builtins (hosted builds)</h1>
+<p><a href="index.htm">&larr; Overview</a></p>
+
+<blockquote>
+  <strong>In short:</strong> by default RXDK compiles titles <em>freestanding</em>
+  (<code>-ffreestanding -fno-builtin</code>), exactly as titles have always been built, so every call to
+  <code>sqrtf</code>, <code>fabsf</code>, <code>memcpy</code>, <code>memset</code>, <code>strlen</code> and the
+  rest of the C library stays a real function call. Turning on <strong>builtins</strong> compiles the title
+  <em>hosted</em> instead: the compiler knows what those functions do and replaces many calls with a few
+  inline instructions (<code>sqrtf</code> becomes one <code>sqrtss</code>). It is <strong>off by
+  default</strong>, it is a per-title setting, and a title that turns it on must be valid hosted C/C++
+  (<code>int main</code>, no home-made C library functions).
+</blockquote>
+
+<table>
+  <tr><th>Build path</th><th>Setting</th><th>Default</th></tr>
+  <tr><td><code>rxdk.project.json</code> (RXDK: Build, <code>Rxdk.Cli build</code>)</td><td><code>"builtins": true</code></td><td><code>false</code></td></tr>
+  <tr><td>Visual Studio</td><td>Project Properties &gt; Xbox Build &gt; Compiler &gt; <strong>C Library Functions as Builtins</strong> (<code>RxdkBuiltins</code>)</td><td>No</td></tr>
+  <tr><td>CMake (<code>RxdkToolchain.cmake</code>)</td><td><code>-DRXDK_BUILTINS=ON</code></td><td><code>OFF</code></td></tr>
+  <tr><td><code>Rxdk.Cli compile-args</code></td><td><code>--builtins</code></td><td>absent</td></tr>
+</table>
+
+<h2 id="what">What it does</h2>
+<p>
+  The only difference between the two modes is two compiler flags. With builtins off (the default) every
+  title source is compiled with <code>-ffreestanding -fno-builtin</code>. With builtins on, those two flags
+  are left out and nothing else changes: same optimization level, same defines, same libraries, same link.
+</p>
+<p>
+  Without them the compiler treats C library functions as the standard functions they are. It can then:
+</p>
+<ul>
+  <li><strong>Inline them.</strong> <code>sqrtf(x)</code> becomes <code>sqrtss</code>, <code>fabsf(x)</code> a
+    single <code>andps</code>, and a fixed-size <code>memcpy</code>/<code>memset</code> (a struct copy, a 16-byte
+    clear) a handful of moves. No call, no argument shuffling through the stack, no return through the x87
+    stack.</li>
+  <li><strong>Fold them.</strong> <code>strlen("abc")</code> is <code>3</code> at compile time;
+    <code>sqrtf(4.0f)</code> is <code>2.0f</code>.</li>
+  <li><strong>Remove them</strong> when the result is never used, such as a <code>memset</code> of a buffer that is
+    never read again.</li>
+  <li><strong>Swap them</strong> for a cheaper equivalent, for example <code>printf("done\n")</code> becomes
+    <code>puts("done")</code>.</li>
+</ul>
+<p>Example, built both ways:</p>
+<pre><code>float Length(float x, float y) { return sqrtf(x * x + y * y); }
+void  CopyPair(Pair* d, const Pair* s) { memcpy(d, s, sizeof(Pair)); }   // Pair = 4 floats</code></pre>
+<table>
+  <tr><th></th><th>Builtins off (default)</th><th>Builtins on</th></tr>
+  <tr><td><code>Length</code></td><td><code>mulss</code>, <code>addss</code>, then <code>call _sqrtf</code></td><td><code>mulss</code>, <code>addss</code>, <code>sqrtss</code></td></tr>
+  <tr><td><code>CopyPair</code></td><td><code>call _memcpy</code></td><td>four <code>movl</code> loads and stores</td></tr>
+</table>
+<p>
+  In math-heavy code (3D transforms, physics, collision, audio mixing, particle systems) those calls are
+  everywhere, so a hosted build can spend noticeably less CPU time per frame, which matters on a
+  733&nbsp;MHz Pentium III. The gain depends entirely on how much of the title's time goes into such calls,
+  so measure your own title rather than expecting a fixed number.
+</p>
+<p>
+  The inlined code only uses instructions the Xbox CPU has (titles are compiled for
+  <code>-march=pentium3</code>: x87 and SSE, no SSE2). Calls the compiler does not inline still go to the SDK's
+  own <code>libcompat</code>/<code>libc</code> functions, exactly as before, so the Xbox-safe versions of
+  <code>memmove</code>, <code>fabs</code>, <code>sqrt</code> and the rest that <code>libcompat.lib</code> provides
+  are still the ones linked.
+</p>
+
+<h2 id="default">Why it is off by default</h2>
+<p>
+  A freestanding build accepts code a hosted build rejects or treats differently, and a lot of Xbox code
+  was written that way. Keeping freestanding as the default means every existing title, sample and port
+  builds exactly as it always has, with the same compiler command line. Builtins are something a title
+  opts in to once its code follows the hosted rules below.
+</p>
+
+<h2 id="when">When to turn it on</h2>
+<ul>
+  <li><strong>New titles</strong> written as standard C/C++ with <code>int main()</code>.</li>
+  <li><strong>Ports of PC or other hosted code</strong> (game engines, emulators, libraries written for a normal
+    C/C++ compiler). They already follow the hosted rules.</li>
+  <li><strong>Performance-sensitive titles</strong>, especially their Release builds: anything doing a lot of
+    floating-point math or small fixed-size copies every frame.</li>
+</ul>
+
+<h2 id="when-not">When to leave it off</h2>
+<table>
+  <tr><th>Your code&hellip;</th><th>What to do</th></tr>
+  <tr><td>uses the XDK entry point <code>void __cdecl main()</code> (XDK samples and many XDK-era titles do)</td><td>Leave builtins off, or change the entry point to <code>int __cdecl main()</code> and <code>return 0;</code> (see <a href="#convert">Converting a title</a>). In a hosted build, C and C++ both reject <code>void main</code>.</td></tr>
+  <tr><td>defines its own <code>memcpy</code>, <code>memset</code>, <code>strlen</code>, <code>sqrtf</code> or other C library function</td><td>Leave builtins off for that code. In a hosted build the compiler assumes those names mean the standard functions: it may inline, fold or drop calls to them instead of calling your version, and it may turn a copy or fill loop inside one of them into a call to the standard function, which is then a call to itself. Rename the function (<code>MyCopy</code>), or move that code into a <a href="#libraries">library project</a> that keeps builtins off.</td></tr>
+  <tr><td>needs every C library call to happen exactly as written: clearing secrets with <code>memset</code>, calls kept for timing, functions hooked or patched at run time</td><td>Leave builtins off for that code, or use a form the compiler must keep (for example a <code>volatile</code> pointer for the clear).</td></tr>
+  <tr><td>reads <code>errno</code> after math functions (<code>sqrtf(-1)</code> &rarr; <code>EDOM</code>)</td><td>Inlined math does not set <code>errno</code>: <code>sqrtf</code> of a negative number just returns NaN. Check the input instead, or leave builtins off.</td></tr>
+  <tr><td>is unknown, inherited code you have not checked yet</td><td>Leave it off, get the title running, then turn it on and test.</td></tr>
+</table>
+
+<h2 id="how">How to turn it on</h2>
+
+<h3><code>rxdk.project.json</code></h3>
+<p>
+  Add <code>"builtins": true</code> at the top level (every configuration) or inside one
+  <code>configurations</code> block (that configuration only). See the manifest reference in the RXDK VS Code documentation.
+</p>
+<pre><code>{
+  "name": "my-game",
+  "sources": ["src/main.cpp", "src/render.cpp"],
+  "builtins": true,
+  "defaultConfiguration": "Debug",
+  "configurations": {
+    "Debug":   { "configuration": "debug",   "libraries": ["libd3d8d.lib", "libxapid.lib", "libcd.lib", "libcppd.lib", "libkerneld.lib", "libcompatd.lib"], "outputDir": "out/Debug" },
+    "Release": { "configuration": "release", "libraries": ["libd3d8.lib", "libxapi.lib", "libc.lib", "libcpp.lib", "libkernel.lib", "libcompat.lib"], "outputDir": "out/Release" }
+  }
+}</code></pre>
+<p>
+  Prefer the same setting in Debug and Release. It can differ per configuration, but then Debug no longer
+  tests the code Release ships.
+</p>
+
+<h3>Visual Studio</h3>
+<p>
+  Project &gt; <strong>Properties</strong> &gt; <strong>Xbox Build</strong> &gt; <strong>Compiler</strong> &gt;
+  <strong>C Library Functions as Builtins</strong> = <strong>Yes</strong>. This is the
+  <code>RxdkBuiltins</code> property; it is written to the project's <code>rxdk.project.json</code> as
+  <code>"builtins"</code>. A <code>.vcxproj</code> built through the <code>ClCompile</code> path takes the same
+  switch as <code>&lt;Builtins&gt;true&lt;/Builtins&gt;</code> item metadata. See <a href="property-pages.htm#xbox-build">Property pages</a>.
+</p>
+
+<h3>CMake</h3>
+<pre><code>cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE=C:/ProgramData/RXDK/tools/cmake/RxdkToolchain.cmake -DCMAKE_BUILD_TYPE=Release -DRXDK_BUILTINS=ON -B out</code></pre>
+<p>
+  <code>RXDK_BUILTINS</code> (default <code>OFF</code>) applies to both the C and the C++ flags. Set it
+  before the first configure, or delete the build folder after changing it, as with
+  <code>RXDK_CXX_EXCEPTIONS</code>.
+</p>
+
+<h3>Other build systems</h3>
+<p>
+  <code>Rxdk.Cli compile-args --lang c|c++ --builtins</code> prints the compile flags for a hosted build
+  (without <code>--builtins</code>, the default freestanding flags).
+</p>
+
+<h2 id="convert">Converting a title</h2>
+<ol>
+  <li>Change the entry point to return <code>int</code>:
+<pre><code>// before (XDK style, freestanding only)
+void __cdecl main()
+{
+    RunGame();
+}
+
+// after (works in both modes)
+int __cdecl main()
+{
+    RunGame();
+    return 0;
+}</code></pre>
+    The value is not used on the Xbox; <code>XapiTitleStartup</code> calls <code>main</code> the same way in both
+    modes.</li>
+  <li>Search the title for its own definitions of C library functions (<code>memcpy</code>, <code>memset</code>,
+    <code>memmove</code>, <code>strlen</code>, <code>strcpy</code>, <code>sqrtf</code>, <code>sinf</code>, &hellip;) and
+    rename them or move them into a library project that keeps builtins off.</li>
+  <li>Set <code>"builtins": true</code> and do a full rebuild (changed flags recompile every source
+    automatically).</li>
+  <li>Run the title and compare it with the freestanding build: same output, less CPU time per frame.</li>
+</ol>
+
+<h2 id="libraries">Library projects</h2>
+<p>
+  Each project in a multi-project build is compiled with its <em>own</em> manifest's <code>builtins</code>
+  setting. A title can turn builtins on and still reference a library project that keeps them off, which is
+  the clean way to keep low-level code such as a custom allocator or an own <code>memcpy</code> freestanding
+  while the rest of the game is hosted. The SDK libraries themselves are prebuilt; this setting never changes
+  them.
+</p>
+
+<h2 id="verify">Checking which mode a build used</h2>
+<ul>
+  <li>Every object has its exact compiler command next to it: <code>&lt;outputDir&gt;/&lt;source&gt;.obj.cmd</code>.
+    A freestanding build lists <code>-ffreestanding</code> and <code>-fno-builtin</code>; a hosted build has
+    neither.</li>
+  <li>To see the code itself, disassemble an object with the LLVM tools RXDK installs, for example
+    <code>llvm-objdump -d --no-show-raw-insn out/Release/src_main.obj</code>, and look for
+    <code>sqrtss</code> where the source calls <code>sqrtf</code>.</li>
+</ul>
+
+<h2 id="troubleshooting">Troubleshooting</h2>
+<table>
+  <tr><th>Symptom</th><th>Cause and fix</th></tr>
+  <tr><td><code>error: 'main' must return 'int'</code></td><td>Builtins are on and the entry point is <code>void main</code>. Change it to <code>int main</code> (<a href="#convert">above</a>) or turn builtins off.</td></tr>
+  <tr><td>Stack overflow or hang inside the title's own version of a C library function, or the title's version is never called</td><td>The compiler treated the name as the standard function (see <a href="#when-not">When to leave it off</a>). Rename the function or keep that code freestanding (<a href="#libraries">library project</a>).</td></tr>
+  <tr><td>A <code>memset</code> or other call "does nothing" in the debugger</td><td>The compiler removed or inlined it because its result was not needed. That is expected in a hosted build; use <code>volatile</code> if the write itself matters.</td></tr>
+  <tr><td><code>errno</code> no longer set by math functions</td><td>Inlined math does not set <code>errno</code>. Check inputs before the call instead.</td></tr>
+  <tr><td>No speed-up</td><td>The title spends its time elsewhere (GPU, disc, its own code). Profile first; builtins only help code that calls the C library in hot paths.</td></tr>
+</table>
+
+<p>See also: <a href="property-pages.htm#xbox-build">Property pages</a> · <a href="c-cpp-features.htm">C/C++ features</a> · <a href="configurations.htm">Configurations</a>.</p>
+</body>
+</html>
