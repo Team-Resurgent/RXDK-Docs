@@ -44,7 +44,7 @@
 <h3>Modern C++ that actually works (libc++)</h3>
 <table>
   <tr><th>Area</th><th>What's available</th></tr>
-  <tr><td>Exceptions</td><td>Real DWARF / Itanium EH with libunwind: throw across frames, destructors run during unwind, <code>catch</code> + rethrow. (Titles ship <code>-fno-exceptions</code> and use <code>error_code</code> overloads by default, but the runtime fully supports EH.)</td></tr>
+  <tr><td>Exceptions</td><td>Real DWARF / Itanium EH with libunwind: throw across frames, destructors run during unwind, <code>catch</code> + rethrow. (On by default; a title that never throws can turn them off with <code>"exceptions": false</code>.)</td></tr>
   <tr><td>Filesystem</td><td><code>std::filesystem</code> over FATX: <code>create_directory</code>, <code>directory_iterator</code>, <code>file_size</code>, <code>rename</code>, <code>remove_all</code>.</td></tr>
   <tr><td>Threads</td><td><code>std::thread</code>, <code>std::mutex</code>/<code>lock_guard</code>, <code>condition_variable</code>, <code>shared_mutex</code>, <code>std::async</code>/<code>future</code>.</td></tr>
   <tr><td>C++20 sync</td><td><code>atomic&lt;T&gt;::wait</code>/<code>notify</code>, <code>std::latch</code>, <code>counting_semaphore</code>, <code>barrier</code> (futex-like backend).</td></tr>
@@ -80,7 +80,7 @@
 <h3>Gotchas worth knowing</h3>
 <ul>
   <li><strong>POSIX/GNU visibility:</strong> the clock API (<code>clock_gettime</code>, <code>CLOCK_MONOTONIC</code>) is gated behind <code>__POSIX_VISIBLE</code>/<code>__GNU_VISIBLE</code> — under <code>-std=c23</code>, define <code>_GNU_SOURCE</code> (or <code>_POSIX_C_SOURCE</code>) to see it.</li>
-  <li><strong>Exceptions vs <code>-fno-exceptions</code>:</strong> the runtime supports EH, but the SDK builds titles <code>-fno-exceptions</code> by default — prefer the <code>error_code</code> overloads (<code>&lt;filesystem&gt;</code>, <code>&lt;charconv&gt;</code>) unless you opt exceptions back in.</li>
+  <li><strong>Exceptions vs <code>-fno-exceptions</code>:</strong> titles build with exceptions on (<code>-fexceptions</code>). A title that never throws can set <code>"exceptions": false</code> in <code>rxdk.project.json</code> to drop the EH tables; it should then use the <code>error_code</code> overloads (<code>&lt;filesystem&gt;</code>, <code>&lt;charconv&gt;</code>).</li>
   <li><strong>Non-blocking sockets on a dev kit:</strong> with <code>libxnet</code>, a blocking socket call can starve the DPC-driven network stack — set <code>ioctlsocket(FIONBIO)</code> and drive sockets non-blocking.</li>
   <li><strong>MSVC <code>printf</code> quirks:</strong> <code>_snprintf</code>/<code>_vsnprintf</code> keep the non-C99 semantics ported titles rely on (no NUL-terminate when full, return <code>-1</code> on truncation).</li>
 </ul>
