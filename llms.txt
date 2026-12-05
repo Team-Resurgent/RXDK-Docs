@@ -1,0 +1,43 @@
+# RXDK Documentation
+
+> RXDK is an SDK and toolchain for building original Xbox titles with clang/LLVM, picolibc and libc++. These docs cover the project manifest (rxdk.project.json), the VS Code and Visual Studio extensions, C/C++ runtime features, and the classic Xbox SDK API reference. Installed copies live in %ProgramData%\RXDK\docs.
+
+Each folder has a toc.json listing its pages in reading order. Pages are plain HTML.
+
+## Key rules for writing and building RXDK titles
+
+- Every project has an rxdk.project.json at its root. It is strict JSON (no comments, no trailing commas), and sources are listed one by one (no globs).
+- "libraries" names SDK library files exactly, with the .lib extension. Debug variants add "d" before the extension (libxapi.lib / libxapid.lib). Each configuration lists its own set, and "configuration": "debug" or "release" must match the names used.
+- List libcpp.lib (Debug: libcppd.lib) whenever the title links a C++ SDK library: libxapi, libdsound, libd3dx8, libxgraphics, libxact, libdmusic.
+- _XBOX and XBOX are always defined. C++ defaults to -std=c++23 ("cppStandard" changes it) and builds with exceptions on ("exceptions": false turns them off).
+- Titles compile freestanding by default (-ffreestanding -fno-builtin), as they always have: C library calls such as sqrtf and memcpy stay real calls, and the XDK entry point "void __cdecl main()" is accepted. Setting "builtins": true compiles hosted instead, which inlines those calls and can save a lot of CPU time in math-heavy code. A hosted title must use "int main()" and must not define its own C library functions. Leave the default for existing or unchecked code; try "builtins": true for new titles, ports of PC code and performance work. In Visual Studio the setting is "C Library Functions as Builtins" (RxdkBuiltins); in CMake it is RXDK_BUILTINS.
+- The error "'main' must return 'int'" means "builtins" is true while the title still uses void main.
+
+## RXDK for VS Code
+
+- [Overview](rxdk-vscode/index.htm): what the extension does and where to start
+- [Getting started](rxdk-vscode/getting-started.htm): install, first project, build, deploy and run
+- [Project manifest (rxdk.project.json)](rxdk-vscode/project-manifest.htm): every manifest field, configurations, libraries, multi-project builds
+- [Compiler builtins (hosted builds)](rxdk-vscode/compiler-builtins.htm): the "builtins" setting, when to use it, converting a title, troubleshooting
+- [C/C++ features](rxdk-vscode/c-cpp-features.htm): what the C and C++ runtimes provide, runtime hooks, gotchas
+- [Debugging](rxdk-vscode/debugging.htm): breakpoints, stepping and inspecting a title on the console
+- [Prebuilt-XBE projects](rxdk-vscode/prebuilt-xbe.htm): deploying and debugging an existing .xbe
+- [Settings](rxdk-vscode/settings.htm): extension settings
+- [Commands](rxdk-vscode/commands.htm): extension commands
+
+## RXDK for Visual Studio
+
+- [Overview](rxdk-vs/index.htm): the Visual Studio 2022/2026 extension
+- [Getting started](rxdk-vs/getting-started.htm): install and first project
+- [Project templates](rxdk-vs/templates.htm): the New Project templates
+- [Configurations](rxdk-vs/configurations.htm): Debug and Release configurations
+- [Property pages](rxdk-vs/property-pages.htm): every Xbox Build, Image, Certificate, Title Info and Deployment setting
+- [Library projects and references](rxdk-vs/libraries.htm): static libraries and project references
+- [Compiler builtins (hosted builds)](rxdk-vs/compiler-builtins.htm): the "C Library Functions as Builtins" setting
+- [C/C++ features](rxdk-vs/c-cpp-features.htm): what the C and C++ runtimes provide, runtime hooks, gotchas
+- [Deploy and debug](rxdk-vs/debugging.htm): deploying to and debugging on the console
+- [The RXDK window](rxdk-vs/rxdk-window.htm): the RXDK tool window
+
+## Xbox SDK reference
+
+- [Xbox SDK reference](xboxsdk/toc.json): table of contents for the classic Xbox SDK documentation (getting started, developing for Xbox, Xbox Live, title libraries reference, tools, white papers, glossary)

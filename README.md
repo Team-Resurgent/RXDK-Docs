@@ -24,6 +24,7 @@ docs version.
 | `xboxsdk/` | Xbox SDK API reference — HTML topics + `toc.json` + welcome page |
 | `rxdk-vscode/` | RXDK **VS Code** extension documentation — HTML topics + `toc.json` |
 | `rxdk-vs/` | RXDK **Visual Studio** (2022/2026) extension documentation — HTML topics + `toc.json` |
+| `llms.txt` | Plain-text index of these docs plus the key build rules, for code assistants and other tools that read docs ([llms.txt](https://llmstxt.org) format) |
 | `VERSION` | Docs version string (read by the extension, like the SDK's `VERSION`) |
 
 Each subset has its own `toc.json` (`{ title, defaultPage, toc: [{ name, page, children }] }`) and is
