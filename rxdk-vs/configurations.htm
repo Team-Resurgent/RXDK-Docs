@@ -21,9 +21,10 @@
       (SDK lib variant + optimize base), rather than the configuration's <em>name</em>. It defaults from the
       name (the Debug config is Debug-flavored, everything else Release-flavored), but you set it explicitly
       for a custom configuration.</li>
-  <li><strong>Release Optimization</strong> — for Release-flavored configs, the Zig optimize mode:
-      <em>ReleaseFast</em> (default, fastest runtime), <em>ReleaseSafe</em> (runtime safety checks), or
-      <em>ReleaseSmall</em> (smallest size). Ignored for Debug.</li>
+  <li><strong>Release Optimization</strong> — for Release-flavored configs, the optimize mode:
+      <em>ReleaseFast</em> (default, <code>-O3</code>, fastest runtime), <em>ReleaseSafe</em>
+      (<code>-O2</code> with undefined-behavior traps and debug info), or <em>ReleaseSmall</em>
+      (<code>-Os</code>, smallest size). Ignored for Debug.</li>
 </ul>
 
 <h2>Custom configurations</h2>

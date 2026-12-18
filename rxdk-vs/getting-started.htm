@@ -9,7 +9,7 @@
 <p>
   After installing the RXDK VSIX, open the RXDK tool window (<strong>RXDK &gt; RXDK Window</strong> on
   the menu bar) and click <strong>Install Prerequisites</strong>. This downloads only what is missing —
-  the clean-room Zig toolchain, the host tools, the RXDK-SDK (headers + libs), and this documentation —
+  the RXDK LLVM toolchain, the host tools, the RXDK-SDK (headers + libs), and this documentation —
   into <code>C:\ProgramData\RXDK</code>. It is safe to re-run; it will report when everything is already
   present. It also installs the .NET 8 runtime the build engine needs (or use
   <strong>Install .NET 8 Runtime</strong> separately).
@@ -33,7 +33,7 @@
 <h2>4. Build</h2>
 <p>
   Build normally: <strong>Build &gt; Build Solution</strong> (Ctrl+Shift+B), or right-click the project
-  &gt; <strong>Build</strong>. The RXDK engine compiles your sources with Zig, links against the SDK
+  &gt; <strong>Build</strong>. RXDK compiles your sources with clang (the RXDK LLVM toolchain), links against the SDK
   libraries, produces the <code>.xbe</code>, and packs an <code>.iso</code>. Output goes to
   <code>out\&lt;Configuration&gt;\</code> (e.g. <code>out\Debug\</code>), so Debug and Release don't
   overwrite each other. Errors and warnings appear in the Error List and the <strong>RXDK</strong>

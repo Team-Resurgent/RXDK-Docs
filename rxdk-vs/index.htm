@@ -12,11 +12,11 @@
 
 <h2>How it works</h2>
 <p>
-  RXDK projects are native Visual Studio C++ projects (<code>.vcxproj</code>) of the
-  <strong>Makefile</strong> configuration type. Visual Studio owns the IDE experience — Solution
-  Explorer, IntelliSense, the Build menu, the Error List, and F5 — while the actual compile is
-  delegated to the RXDK clean-room <strong>Zig</strong> toolchain against RXDK's own headers and
-  libraries (the retail compiler cannot link them, so it only powers the IDE). You never edit a
+  RXDK projects are native Visual Studio C++ projects (<code>.vcxproj</code>) on the
+  <strong>Xbox</strong> platform with the <strong>RXDK</strong> platform toolset. Visual Studio owns the
+  IDE experience — Solution Explorer, IntelliSense, the Build menu, the Error List, and F5 — while
+  MSBuild hands the compile and link to the RXDK <strong>LLVM</strong> toolchain (clang + lld) against
+  RXDK's own headers and libraries, then builds the <code>.xbe</code>. You never edit a
   <code>rxdk.project.json</code>: the <code>.vcxproj</code> is the single source of truth, and the
   build settings live on the RXDK property pages.
 </p>
