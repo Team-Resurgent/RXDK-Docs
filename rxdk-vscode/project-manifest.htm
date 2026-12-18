@@ -265,6 +265,25 @@
   <code>NAME</code> or <code>NAME=value</code>. Example: <code>["NDEBUG", "TITLE_ID=0x1234"]</code>
 </p>
 
+<h3 id="builtins"><code>builtins</code></h3>
+<p><strong>Type:</strong> <code>boolean</code> · Optional (default <code>false</code>) · Source projects only · Can be set per configuration</p>
+<p>
+  Whether the compiler may treat C library functions (<code>sqrtf</code>, <code>fabsf</code>,
+  <code>memcpy</code>, <code>memset</code>, <code>strlen</code>, &hellip;) as the standard functions they are.
+  <code>false</code> (default) compiles freestanding with <code>-ffreestanding -fno-builtin</code>, exactly as
+  titles have always been built: every such call stays a real function call. <code>true</code> compiles hosted:
+  the compiler inlines, folds or removes those calls (<code>sqrtf</code> becomes one <code>sqrtss</code>
+  instruction), which can save a lot of CPU time in math-heavy code.
+</p>
+<p>
+  A title that sets <code>true</code> must be valid hosted C/C++: <code>main</code> returns <code>int</code> (the
+  XDK's <code>void __cdecl main()</code> fails with <em>'main' must return 'int'</em>), and the title does not
+  define its own <code>memcpy</code>, <code>sqrtf</code> or other C library functions. Each project in a
+  <a href="#multiproject">multi-project build</a> uses its own setting. See
+  <a href="compiler-builtins.htm">Compiler builtins (hosted builds)</a> for when to use it, how to convert a
+  title, and troubleshooting.
+</p>
+
 <h3><code>outputDir</code></h3>
 <p><strong>Type:</strong> <code>string</code> · Optional (default: <code>out</code>)</p>
 <p>Project-relative directory for build artifacts (<code>.exe</code>, <code>.xbe</code>, <code>.pdb</code>, <code>.map</code>, intermediate objects).</p>
