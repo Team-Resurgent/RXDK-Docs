@@ -284,6 +284,20 @@
   title, and troubleshooting.
 </p>
 
+<h3 id="exceptions"><code>exceptions</code></h3>
+<p><strong>Type:</strong> <code>boolean</code> &middot; Optional (default <code>true</code>) &middot; Source projects only &middot; Can be set per configuration</p>
+<p>
+  Whether C++ sources compile with exception support. <code>true</code> (default) compiles
+  <code>-fexceptions</code>: RXDK's C++ runtime throws and catches real exceptions on the console.
+  <code>false</code> compiles <code>-fno-exceptions</code>, which drops the exception tables from a title that
+  never throws. C sources are not affected.
+</p>
+<p>
+  With exceptions off in the title and in every library project it references, <code>new</code> returns
+  <code>NULL</code> when memory runs out, as in the XDK, and the exception runtime stays out of the title.
+  See <a href="c-cpp-features.htm#nothrow-new">Operator new in a title without exceptions</a>.
+</p>
+
 <h3><code>outputDir</code></h3>
 <p><strong>Type:</strong> <code>string</code> · Optional (default: <code>out</code>)</p>
 <p>Project-relative directory for build artifacts (<code>.exe</code>, <code>.xbe</code>, <code>.pdb</code>, <code>.map</code>, intermediate objects).</p>
