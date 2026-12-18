@@ -80,7 +80,7 @@
 <h3>Gotchas worth knowing</h3>
 <ul>
   <li><strong>POSIX/GNU visibility:</strong> the clock API (<code>clock_gettime</code>, <code>CLOCK_MONOTONIC</code>) is gated behind <code>__POSIX_VISIBLE</code>/<code>__GNU_VISIBLE</code> — under <code>-std=c23</code>, define <code>_GNU_SOURCE</code> (or <code>_POSIX_C_SOURCE</code>) to see it.</li>
-  <li><strong>Exceptions vs <code>-fno-exceptions</code>:</strong> titles build with exceptions on (<code>-fexceptions</code>). A title that never throws can set <strong>Enable C++ Exceptions</strong> = No to drop the EH tables; it should then use the <code>error_code</code> overloads (<code>&lt;filesystem&gt;</code>, <code>&lt;charconv&gt;</code>).</li>
+  <li><strong>Exceptions vs <code>-fno-exceptions</code>:</strong> titles build with exceptions on (<code>-fexceptions</code>). A title that never throws can set <strong>Enable C++ Exceptions</strong> = No to drop the EH tables; it should then use the <code>error_code</code> overloads (<code>&lt;filesystem&gt;</code>, <code>&lt;charconv&gt;</code>). <code>new</code> then returns <code>NULL</code> when memory runs out, as in the XDK: see <a href="#nothrow-new">Operator new in a title without exceptions</a>.</li>
   <li><strong>Freestanding by default:</strong> titles compile with <code>-ffreestanding -fno-builtin</code>, so
     <code>sqrtf</code>, <code>memcpy</code> and other C library calls are never inlined. For speed, a title written as
     hosted C/C++ (<code>int main</code>) can turn on <a href="compiler-builtins.htm">compiler builtins</a>.</li>
@@ -174,6 +174,33 @@ static int my_exec(const char* path, char* const argv[], char* const envp[])
 }
 
 rxdk_set_exec_handler(my_exec);</code></pre>
+
+<h2 id="nothrow-new">Operator new in a title without exceptions</h2>
+<p>
+  With exceptions off, nothing in the title can catch <code>std::bad_alloc</code>, so RXDK links the
+  XDK's <code>operator new</code> instead of the throwing one: when memory runs out, <code>new</code> runs
+  the handler installed with <code>std::set_new_handler</code>, if there is one, and otherwise returns
+  <code>NULL</code>, as XDK titles expect. The exception runtime (<code>__cxa_throw</code>, the personality
+  routine and libunwind) then stays out of the title, which saves about 48 KB of XBE. Nothing else changes:
+  a successful <code>new</code> costs what it did before.
+</p>
+<ul>
+  <li><strong>When:</strong> <strong>Enable C++ Exceptions</strong> is No for every C++ source of the project (or <code>-fno-exceptions</code> is in its Additional Options). A C-only title counts too: it links <code>libcpp</code> for the SDK's C++ libraries. A project with exceptions on in any C++ source keeps the standard throwing <code>new</code> and builds exactly as before.</li>
+  <li><strong>Check the result.</strong> The title's C++ is compiled with <code>-fcheck-new</code>, so a
+    <code>NULL</code> check after <code>new</code> is kept and a constructor never runs on <code>NULL</code>.
+    The SDK's own libraries (D3DX, XACT, DirectMusic and the rest) check their allocations the same way and
+    return <code>E_OUTOFMEMORY</code>.</li>
+  <li><strong>Standard containers assume success.</strong> <code>std::vector</code>, <code>std::string</code>
+    and the other libc++ containers do not check for <code>NULL</code>; if an allocation inside them fails the
+    title faults (with exceptions on it would have terminated). Allocate large or optional buffers with
+    <code>new</code> or <code>malloc</code> and check them.</li>
+  <li><strong>Your own operator new wins.</strong> A title that replaces the global <code>operator new</code>
+    or <code>operator delete</code> keeps its own versions; RXDK supplies only the ones it doesn't define.</li>
+  <li><strong>Keeping the throwing operator new:</strong> only the project's own sources are looked at. A title without exceptions that links a static library built with them, which catches <code>std::bad_alloc</code>, sets <code>&lt;RxdkNothrowNew&gt;false&lt;/RxdkNothrowNew&gt;</code> in a <code>PropertyGroup</code> of its <code>.vcxproj</code> (<code>true</code> forces the XDK <code>new</code> instead). In CMake the setting is <code>RXDK_CXX_EXCEPTIONS</code>: <code>OFF</code> links the XDK <code>new</code>.</li>
+</ul>
+<pre><code>CTexture* tex = new CTexture(width, height);
+if (tex == NULL)
+    return E_OUTOFMEMORY;   /* out of memory: new returned NULL, the constructor did not run */</code></pre>
 
 <h2>Catch-all unhandled C++ exception</h2>
 <p>
